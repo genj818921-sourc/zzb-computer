@@ -1,0 +1,89 @@
+{
+  "exam": "江苏省普通高校专转本计算机专业大类",
+  "version": "2025",
+  "sources": [
+    "https://zsb.xdf.cn/202503/14106911.html",
+    "http://www.jseea.com/show-676-14215-1.html",
+    "https://aimg8.dlssyht.cn/user_file/1089/2176063/2176063_210404999_8@6K6h566X5py657G7LnBkZg==.pdf"
+  ],
+  "sections": [
+    {
+      "id": "theory-a",
+      "name": "课程A：计算机应用基础",
+      "weight": "约60%",
+      "topics": [
+        {"id": "hw", "name": "计算机硬件基本原理与组成"},
+        {"id": "os", "name": "操作系统基本功能与类型"},
+        {"id": "lang", "name": "程序设计语言基础（语法与结构）"},
+        {"id": "net", "name": "计算机网络基础（协议/IP地址/域名）"},
+        {"id": "mm", "name": "多媒体技术（文本/图像/音频/视频）"}
+      ]
+    },
+    {
+      "id": "theory-b",
+      "name": "课程B：信息技术导论",
+      "weight": "约40%",
+      "topics": [
+        {"id": "cloud", "name": "云计算（概念/关键技术/应用）"},
+        {"id": "bigdata", "name": "大数据（概念/关键技术/应用）"},
+        {"id": "ai", "name": "人工智能（概念/技术分类/应用）"},
+        {"id": "blockchain", "name": "区块链（概念/技术框架/应用）"}
+      ]
+    },
+    {
+      "id": "skill-c",
+      "name": "技能一：程序设计（C语言）",
+      "weight": "40%",
+      "topics": [
+        {"id": "c-basic", "name": "C语言基本语法与数据类型"},
+        {"id": "c-ctrl", "name": "控制结构（if/for/while）"},
+        {"id": "c-func", "name": "函数定义与调用"},
+        {"id": "c-array", "name": "数组与指针基础"}
+      ]
+    },
+    {
+      "id": "skill-mysql",
+      "name": "技能二：数据库（MySQL）",
+      "weight": "20%",
+      "topics": [
+        {"id": "db-basic", "name": "数据库基本概念与操作"},
+        {"id": "sql-crud", "name": "SQL增删改查（SELECT/INSERT/UPDATE/DELETE）"}
+      ]
+    },
+    {
+      "id": "skill-uml",
+      "name": "技能三：UML建模",
+      "weight": "10%",
+      "topics": [
+        {"id": "uml", "name": "类图与用例图绘制"}
+      ]
+    },
+    {
+      "id": "skill-lan",
+      "name": "技能四：局域网搭建",
+      "weight": "10%",
+      "topics": [
+        {"id": "lan", "name": "局域网基本概念与搭建方法"}
+      ]
+    },
+    {
+      "id": "skill-win",
+      "name": "技能五：操作系统配置与管理（Windows 10）",
+      "weight": "10%",
+      "topics": [
+        {"id": "win10", "name": "Windows 10 安装配置与系统管理"}
+      ]
+    },
+    {
+      "id": "skill-linux",
+      "name": "技能六：Linux配置管理（CentOS 7）",
+      "weight": "10%",
+      "topics": [
+        {"id": "linux", "name": "CentOS 7 安装配置与系统管理"}
+      ]
+    }
+  ],
+  "difficulty": {"easy": "约30%", "medium": "约50%", "hard": "约20%"},
+  "time": {"theory": "100分钟", "skill": "50分钟"},
+  "score": {"public": "150分", "english": "120分", "theory": "150分", "skill": "80分", "total": "500分"}
+}
