@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0369a1">
+<meta name="format-detection" content="telephone=no">
+<!-- iOS「添加到主屏幕」后以独立 App 形式全屏运行 -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="专转本刷题">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>江苏专转本·计算机大类 刷题与复习</title>
+<style>
+:root{--bg:#f8fafc;--card:#ffffff;--card2:#f1f5f9;--txt:#1e293b;--dim:#64748b;--acc:#0284c7;--ok:#059669;--bad:#dc2626;--warn:#d97706;--purple:#7c3aed}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",system-ui,sans-serif;line-height:1.6;padding-bottom:64px}
+header{background:linear-gradient(135deg,#0369a1,#0284c7);padding:28px 16px;text-align:center;border-bottom:1px solid #e2e8f0}
+header h1{font-size:1.3em;margin-bottom:4px;color:#fff}
+header p{font-size:.85em;color:#e0f2fe}
+.tabs{display:flex;gap:6px;padding:12px 16px;background:var(--card);position:sticky;top:0;z-index:99;overflow-x:auto;border-bottom:1px solid #e2e8f0}
+.tab-btn{flex:1;min-width:100px;padding:10px 8px;background:var(--card2);border:1px solid #e2e8f0;border-radius:8px;color:var(--dim);cursor:pointer;font-size:.85em;transition:.2s}
+.tab-btn.active{background:var(--acc);color:#fff;font-weight:600;border-color:var(--acc)}
+.page{display:none;padding:16px;max-width:800px;margin:0 auto}
+.page.active{display:block}
+.card{background:var(--card);border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h3{color:var(--acc);margin-bottom:12px;font-size:1em}
+.topic-list{display:grid;gap:6px;max-height:300px;overflow-y:auto;margin-bottom:16px}
+.topic-item{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card2);border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:.9em;transition:.15s}
+.topic-item:hover,.topic-item.sel{background:#0284c7;color:#fff;border-color:#0284c7}
+.topic-item .dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex-shrink:0}
+.topic-item .dot.ok{background:var(--ok)}
+.diff-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.7em;font-weight:600}
+.diff-easy{background:#d1fae5;color:var(--ok)}
+.diff-medium{background:#fef3c7;color:var(--warn)}
+.diff-hard{background:#fee2e2;color:var(--bad)}
+.quiz-progress{display:flex;justify-content:space-between;font-size:.8em;color:var(--dim);margin-bottom:12px}
+.quiz-progress .bar{flex:1;height:6px;background:#e2e8f0;border-radius:3px;margin:0 10px;overflow:hidden;align-self:center}
+.quiz-progress .bar-fill{height:100%;background:var(--acc);transition:width .3s}
+.question-stem{font-size:1.05em;margin-bottom:16px;line-height:1.7;white-space:pre-wrap}
+.question-meta{display:flex;gap:8px;margin-bottom:16px}
+.option-btn{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;background:var(--card2);border:2px solid #e2e8f0;border-radius:8px;color:var(--txt);cursor:pointer;font-size:.95em;transition:.15s}
+.option-btn:hover{border-color:var(--acc);background:#e0f2fe}
+.option-btn.sel{border-color:var(--acc);background:#e0f2fe}
+.option-btn.correct{border-color:var(--ok);background:#d1fae5}
+.option-btn.wrong{border-color:var(--bad);background:#fee2e2}
+.option-btn .opt-label{font-weight:700;margin-right:8px;color:var(--acc)}
+.option-btn.correct .opt-label{color:var(--ok)}
+.option-btn.wrong .opt-label{color:var(--bad)}
+.explain-box{margin-top:16px;padding:12px;background:var(--card2);border-left:3px solid var(--acc);border-radius:0 8px 8px 0;font-size:.9em;display:none}
+.explain-box.show{display:block}
+.explain-box .label{color:var(--acc);font-weight:600;margin-bottom:4px}
+.submit-btn{width:100%;padding:12px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:1em;font-weight:700;cursor:pointer;margin-top:8px}
+.submit-btn:disabled{opacity:.4;cursor:not-allowed}
+.next-btn{width:100%;padding:12px;background:var(--ok);color:#fff;border:none;border-radius:8px;font-size:1em;font-weight:700;cursor:pointer;margin-top:8px}
+.quiz-result{text-align:center;padding:20px}
+.quiz-result .score{font-size:3em;font-weight:800;color:var(--acc)}
+.mastery-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e2e8f0}
+.mastery-item:last-child{border-bottom:none}
+.mastery-item .name{flex:1;font-size:.95em}
+.mastery-item .bar-wrap{width:120px;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
+.mastery-item .bar-fill{height:100%;border-radius:4px}
+.mastery-item .pct{font-size:.85em;font-weight:700;width:50px;text-align:right}
+.mastery-item .stats{font-size:.75em;color:var(--dim)}
+.review-item{padding:12px;background:var(--card2);border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;font-size:.9em}
+.review-item .topic-tag{color:var(--acc);font-weight:600;margin-right:8px}
+.review-item .due{color:var(--dim);font-size:.8em}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat-box{background:var(--card2);border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center}
+.stat-box .num{font-size:1.8em;font-weight:800;color:var(--acc)}
+.stat-box .label{font-size:.75em;color:var(--dim)}
+.outline-section{margin-bottom:20px}
+.outline-section h4{color:var(--purple);margin-bottom:8px;font-size:.95em}
+.outline-section ul{list-style:none;padding:0}
+.outline-section li{padding:6px 0;font-size:.9em;border-bottom:1px solid #e2e8f0}
+.outline-section li:last-child{border:none}
+.outline-section .weight{color:var(--dim);font-size:.8em}
+.source-link{display:inline-block;padding:4px 10px;background:var(--card2);border:1px solid #e2e8f0;border-radius:6px;color:var(--acc);font-size:.8em;margin:4px 4px 4px 0}
+.empty{text-align:center;color:var(--dim);padding:40px;font-size:.95em}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.75em;background:#e2e8f0;color:var(--dim)}
+select{background:var(--card2);color:var(--txt);border:1px solid #e2e8f0;border-radius:8px;padding:7px 8px;font-size:.85em;outline:none;max-width:100%}
+.filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.filter-row label{font-size:.8em;color:var(--dim);display:flex;align-items:center;gap:6px}
+.quick-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ghost-btn{flex:1;min-width:110px;padding:10px 8px;background:var(--card2);color:var(--txt);border:1px solid #e2e8f0;border-radius:8px;font-size:.85em;cursor:pointer}
+.ghost-btn:hover{border-color:var(--acc);color:var(--acc)}
+.ghost-btn:disabled{opacity:.4;cursor:not-allowed}
+.pool-info{font-size:.8em;color:var(--dim);margin:8px 0 4px}
+.qtag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.72em;background:#e2e8f0;color:var(--dim)}
+.qtag.type{background:#0284c7;color:#fff}
+.qtag.src{background:#7c3aed;color:#fff}
+.qtag.topic{background:#059669;color:#fff}
+.hint{font-size:.8em;color:var(--warn);margin-bottom:8px}
+.fill-input{width:100%;padding:12px;background:var(--card2);border:2px solid #e2e8f0;border-radius:8px;color:var(--txt);font-size:1em;outline:none}
+.fill-input:focus{border-color:var(--acc)}
+.fill-input.correct{border-color:var(--ok);background:#d1fae5}
+.fill-input.wrong{border-color:var(--bad);background:#fee2e2}
+.answer-line{margin-top:10px;font-size:.9em;color:var(--ok);display:none}
+.answer-line.show{display:block}
+.feedback-item{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:var(--card2);border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:.85em;text-align:left}
+.feedback-item .fb-mark{font-weight:700;flex-shrink:0}
+.feedback-item .fb-mark.ok{color:var(--ok)}
+.feedback-item .fb-mark.bad{color:var(--bad)}
+.section-title{font-size:.95em;color:var(--acc);margin:14px 0 8px;font-weight:600}
+.review-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.review-item .stem-preview{color:var(--txt);margin-top:4px;word-break:break-word}
+.review-item .due-badge{float:right;font-size:.78em;color:var(--warn);margin-left:8px}
+.review-item .due-badge.over{color:var(--bad)}
+.mastery-formula{font-size:.8em;color:var(--dim);margin-bottom:10px;line-height:1.7}
+.mastery-bar-fill.low{background:var(--bad)}
+.mastery-bar-fill.mid{background:var(--warn)}
+.mastery-bar-fill.high{background:var(--ok)}
+.mastery-label{font-size:.78em;padding:1px 7px;border-radius:4px;background:#e2e8f0;color:var(--dim);flex-shrink:0}
+.mastery-label.low{background:#fee2e2;color:var(--bad)}
+.mastery-label.mid{background:#fef3c7;color:var(--warn)}
+.mastery-label.high{background:#d1fae5;color:var(--ok)}
+.note{font-size:.8em;background:var(--card2);border-left:3px solid var(--warn);padding:8px 10px;border-radius:0 8px 8px 0;color:var(--dim);margin-bottom:10px}
+/* ===== 侧边仪表盘 + 考试倒计时 ===== */
+.side-dash{position:fixed;top:16px;right:16px;width:272px;z-index:200;background:var(--card);border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 4px 18px rgba(15,23,42,.08);padding:14px;display:flex;flex-direction:column;gap:11px;font-size:13px;color:var(--txt);max-height:calc(100vh - 32px);overflow-y:auto}
+.sd-head{display:flex;justify-content:space-between;align-items:center;font-size:.8em;color:var(--dim);font-weight:600}
+.sd-countdown{background:linear-gradient(135deg,#0369a1,#0284c7);border-radius:12px;padding:12px 10px;color:#fff;text-align:center}
+.sd-cd-label{font-size:.74em;letter-spacing:.08em;opacity:.9}
+.sd-cd-num{font-size:2.6em;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.sd-cd-num .sd-unit{font-size:.34em;font-weight:600;margin-left:4px;vertical-align:middle;letter-spacing:.05em}
+.sd-cd-date{font-size:.74em;opacity:.92;margin-top:2px}
+.sd-progress{display:flex;align-items:center;gap:12px}
+.sd-ring-wrap{position:relative;width:74px;height:74px;flex-shrink:0}
+.sd-ring{width:74px;height:74px;transform:rotate(-90deg);display:block}
+.sd-ring-bg{fill:none;stroke:#e2e8f0;stroke-width:8}
+.sd-ring-fg{fill:none;stroke:#0284c7;stroke-width:8;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .5s}
+.sd-ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.sd-ring-txt span{font-size:1.15em;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+.sd-ring-txt small{font-size:.6em;color:var(--dim);letter-spacing:.05em}
+.sd-prog-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sd-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.8em;color:var(--dim)}
+.sd-line b{color:var(--txt);font-size:1.12em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sd-sub{font-weight:400;font-size:.85em;color:var(--dim)}
+.sd-bar{height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden}
+.sd-bar>div{height:100%;background:var(--acc);border-radius:3px;transition:width .4s}
+.sd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sd-stat{background:var(--card2);border:1px solid #e2e8f0;border-radius:8px;padding:7px 4px;text-align:center}
+.sd-stat .num{font-size:1.25em;font-weight:800;color:var(--acc);line-height:1.2;font-variant-numeric:tabular-nums}
+.sd-stat .lab{font-size:.7em;color:var(--dim);margin-top:1px}
+.sd-actions{display:flex;gap:8px}
+.sd-btn{flex:1;padding:8px 6px;border-radius:8px;border:1px solid #e2e8f0;background:var(--card2);color:var(--txt);font-size:.8em;font-weight:600;cursor:pointer;white-space:nowrap}
+.sd-btn:hover{border-color:var(--acc);color:var(--acc)}
+.sd-btn.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sd-btn.primary:hover{color:#fff;filter:brightness(1.06)}
+@media (min-width:1180px){ body{padding-right:314px} }
+@media (max-width:1179px){
+  body{padding-bottom:96px}
+  .side-dash{top:auto;bottom:0;left:0;right:0;width:auto;max-height:80px;border-radius:14px 14px 0 0;border-bottom:none;box-shadow:0 -4px 16px rgba(15,23,42,.12);padding:8px 12px;flex-direction:row;align-items:center;gap:10px;overflow:hidden}
+  .sd-head,.sd-actions,.sd-topics,.sd-prog-info{display:none}
+  .sd-countdown{padding:6px 12px;min-width:82px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;border-radius:10px}
+  .sd-cd-label{font-size:.6em;letter-spacing:.02em;white-space:nowrap}
+  .sd-cd-num{font-size:1.5em;line-height:1.1}
+  .sd-cd-date{display:none}
+  .sd-progress{gap:0;flex:0 0 auto}
+  .sd-ring-wrap{width:46px;height:46px}
+  .sd-ring{width:46px;height:46px}
+  .sd-ring-txt span{font-size:.8em}
+  .sd-ring-txt small{display:none}
+  .sd-grid{display:flex;gap:4px;flex:1;min-width:0;justify-content:space-around}
+  .sd-stat{padding:3px 4px;border:none;background:transparent;min-width:0}
+  .sd-stat:nth-child(2){display:none}
+  .sd-stat .num{font-size:1em}
+  .sd-stat .lab{font-size:.62em;white-space:nowrap}
+}
+/* ===== iOS 刘海屏 / 底部 Home 指示条安全区（Android WebView 下 env() 为 0，不影响原布局） ===== */
+@media (max-width:1179px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
+  .side-dash{padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
+}
+</style>
+</head>
+<body>
+<aside class="side-dash" id="sideDash" aria-label="学习仪表盘与考试倒计时">
+<div class="sd-head"><span>📊 学习仪表盘</span><span id="dashToday"></span></div>
+<div class="sd-countdown">
+<div class="sd-cd-label">距 专转本考试</div>
+<div class="sd-cd-num"><span id="dashDays">--</span><span class="sd-unit" id="dashDaysUnit">天</span></div>
+<div class="sd-cd-date" id="dashExamDate">3月20日</div>
+</div>
+<div class="sd-progress">
+<div class="sd-ring-wrap">
+<svg class="sd-ring" viewBox="0 0 80 80" aria-hidden="true"><circle class="sd-ring-bg" cx="40" cy="40" r="34"></circle><circle class="sd-ring-fg" id="dashRing" cx="40" cy="40" r="34" pathLength="100"></circle></svg>
+<div class="sd-ring-txt"><span id="dashMastery">0%</span><small>掌握度</small></div>
+</div>
+<div class="sd-prog-info">
+<div class="sd-line"><span>已练题目</span><b><span id="dashAnswered">0</span><span class="sd-sub"> / <span id="dashTotalQ">0</span></span></b></div>
+<div class="sd-bar"><div id="dashCoverBar" style="width:0%"></div></div>
+<div class="sd-line"><span>题库覆盖率</span><b id="dashCover">0%</b></div>
+</div>
+</div>
+<div class="sd-grid">
+<div class="sd-stat"><div class="num" id="dashRate">-</div><div class="lab">正确率</div></div>
+<div class="sd-stat"><div class="num" id="dashAttempts">0</div><div class="lab">累计答题</div></div>
+<div class="sd-stat"><div class="num" id="dashDue">0</div><div class="lab">今日待复习</div></div>
+<div class="sd-stat"><div class="num" id="dashWrong">0</div><div class="lab">错题</div></div>
+</div>
+<div class="sd-topics">
+<div class="sd-line"><span>已掌握知识点 <span class="sd-sub">(掌握度≥70%)</span></span><b><span id="dashMasteredT">0</span><span class="sd-sub"> / <span id="dashTopicCount">0</span></span></b></div>
+<div class="sd-bar"><div id="dashTopicBar" style="width:0%"></div></div>
+</div>
+<div class="sd-actions">
+<button class="sd-btn primary" id="dashReview" type="button">🔄 今日复习</button>
+<button class="sd-btn" id="dashWrongBtn" type="button">✏️ 练错题</button>
+</div>
+</aside>
+<header>
+<h1>📚 江苏专转本·计算机大类 刷题与复习</h1>
+<p>考纲知识点 · 真题/习题巩固 · 掌握度追踪 · 间隔复习</p>
+</header>
+<div class="tabs">
+<button class="tab-btn active" data-page="quiz">📝 刷题</button>
+<button class="tab-btn" data-page="mastery">📊 掌握度</button>
+<button class="tab-btn" data-page="review">🔄 复习计划</button>
+<button class="tab-btn" data-page="outline">📖 考试大纲</button>
+</div>
+
+<!-- 刷题页 -->
+<div class="page active" id="page-quiz">
+<div class="card" id="quiz-setup">
+<h3>选择刷题范围</h3>
+<div class="topic-item" id="topicAll" data-topic="all" style="margin-bottom:6px"><span class="dot ok"></span><span>全部知识点</span><span class="pool-info" id="poolAllCount" style="margin:0 0 0 auto"></span></div>
+<div class="topic-list" id="topicList"></div>
+<div class="filter-row">
+<label>题型 <select id="fltType"><option value="all">全部题型</option><option value="single">单选题</option><option value="multi">多选题</option><option value="judge">判断题</option><option value="fill">填空题</option></select></label>
+<label>难度 <select id="fltDiff"><option value="all">全部难度</option><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select></label>
+<label>来源 <select id="fltSource"><option value="all">全部来源</option></select></label>
+<label>题量 <select id="fltCount"><option value="10">10 题</option><option value="20">20 题</option><option value="30">30 题</option><option value="50">50 题</option><option value="0">全部</option></select></label>
+</div>
+<div class="pool-info" id="poolInfo">题池：0 道</div>
+<div style="display:flex;gap:8px">
+<button class="submit-btn" id="startQuiz" style="flex:1">开始刷题（10题）</button>
+</div>
+<div class="quick-row">
+<button class="ghost-btn" id="quickReview">今日待复习 <span id="dueCnt">0</span></button>
+<button class="ghost-btn" id="quickWrong">错题重练 <span id="wrongCnt">0</span></button>
+</div>
+</div>
+<div class="card" id="quiz-active" style="display:none">
+<div class="quiz-progress">
+<span id="qNum">1/10</span>
+<div class="bar"><div class="bar-fill" id="qBar" style="width:0%"></div></div>
+<span id="qScore">✓0 ✗0</span>
+</div>
+<div class="question-meta" id="qMeta"></div>
+<div class="question-stem" id="qStem"></div>
+<div id="qOptions"></div>
+<div id="qFill" style="display:none"></div>
+<div class="hint" id="qHint" style="display:none"></div>
+<div class="answer-line" id="qAnswer"></div>
+<div class="explain-box" id="qExplain"><div class="label">💡 解析</div><div id="qExplainText"></div></div>
+<button class="submit-btn" id="qSubmit">提交答案</button>
+<button class="next-btn" id="qNext" style="display:none">下一题 →</button>
+<button class="ghost-btn" id="qQuit" style="margin-top:10px;width:100%;min-width:0">退出本轮</button>
+</div>
+<div class="card quiz-result" id="quiz-done" style="display:none">
+<div class="score" id="doneScore">-</div>
+<div style="margin:12px 0;color:var(--dim)" id="doneDetail"></div>
+<div id="doneWrongList" style="text-align:left;margin-bottom:12px"></div>
+<button class="submit-btn" id="doneAgain">再刷一组</button>
+<button class="ghost-btn" id="doneReviewWrong" style="width:100%;margin-top:8px;display:none">立刻重练本轮错题</button>
+</div>
+</div>
+
+<!-- 掌握度页 -->
+<div class="page" id="page-mastery">
+<div class="card">
+<h3>知识点掌握度总览</h3>
+<p class="mastery-formula">掌握度 = 正确率 × 50% + 覆盖率 × 50%。正确率 = 累计答对次数 ÷ 累计答题次数；覆盖率 = 该知识点已练过的题数 ÷ 该知识点总题数。练习越多、正确率越高，掌握度越准确。</p>
+<div id="masteryList"><div class="empty">暂无答题记录，先去刷几道题吧</div></div>
+</div>
+<div class="card">
+<h3>答题统计</h3>
+<div class="stat-grid">
+<div class="stat-box"><div class="num" id="statTotal">0</div><div class="label">已练题目（去重）</div></div>
+<div class="stat-box"><div class="num" id="statRate">-</div><div class="label">正确率</div></div>
+<div class="stat-box"><div class="num" id="statAttempts">0</div><div class="label">累计答题次数</div></div>
+<div class="stat-box"><div class="num" id="statDue">0</div><div class="label">今日待复习</div></div>
+</div>
+<div style="margin-top:12px;text-align:right"><button class="ghost-btn" id="resetProgress" style="min-width:0">清空学习记录</button></div>
+</div>
+</div>
+
+<!-- 复习计划页 -->
+<div class="page" id="page-review">
+<div class="card">
+<h3>🔄 艾宾浩斯复习队列</h3>
+<p style="font-size:.8em;color:var(--dim);margin-bottom:12px">答对：复习等级 +1；答错：等级归零、明天重来。复习间隔 1 → 2 → 4 → 7 → 15 → 30 天</p>
+<div class="review-btns"><button class="submit-btn" id="reviewStart" style="width:auto;flex:1;margin-top:0">开始今日复习</button><button class="ghost-btn" id="reviewRefresh" style="flex:0 0 auto;min-width:0">刷新</button></div>
+<div id="reviewList"><div class="empty">暂无待复习题目</div></div>
+<div class="section-title">⏳ 即将到期</div>
+<div id="upcomingList"><div class="empty">暂无</div></div>
+</div>
+<div class="card">
+<h3>❌ 错题本</h3>
+<p style="font-size:.8em;color:var(--dim);margin-bottom:10px">最近一次作答错误的题目。答对后会从错题本移出，但复习计划仍会继续。</p>
+<div id="wrongList"><div class="empty">暂无错题</div></div>
+</div>
+<div class="card">
+<h3>🔥 薄弱知识点 TOP5</h3>
+<div id="weakList"><div class="empty">暂无数据</div></div>
+</div>
+</div>
+
+<!-- 考试大纲页 -->
+<div class="page" id="page-outline">
+<div class="card">
+<h3>📖 考试大纲与知识点大纲（2025 版参考）</h3>
+<p style="font-size:.85em;color:var(--dim);margin-bottom:10px">以下按模块列出核心知识点与权重参考。最新年份考试大纲请以江苏省教育考试院官方公告为准。</p>
+<div class="outline-section" id="outlineContent"></div>
+</div>
+<div class="card">
+<h3>📌 真题/习题来源</h3>
+<p style="font-size:.8em;color:var(--dim);margin-bottom:10px">题库中的真题/习题来源（外部题源可放入 data/ 目录扩展）</p>
+<div id="sourceLinks"></div>
+</div>
+</div>
+
+<script>
+// ============ 题库 ============
+const BUILTIN_QUESTIONS = [
+{id:"q-hw-01",topic:"hw",difficulty:"easy",source:"生成题",stem:"计算机硬件的基本组成中，被称为计算机“大脑”的是（ ）",options:["存储器和控制器","运算器和控制器","内存储器和外存储器","输入设备和输出设备"],answer:1,explain:"CPU（中央处理器）由运算器和控制器组成，是计算机的核心，负责运算和控制。"},
+{id:"q-hw-02",topic:"hw",difficulty:"easy",source:"生成题",stem:"计算机内部使用的数据编码是（ ）",options:["十进制","二进制","八进制","十六进制"],answer:1,explain:"计算机内部所有数据和指令均以二进制（0和1）形式存储和处理。"},
+{id:"q-hw-03",topic:"hw",difficulty:"medium",source:"生成题",stem:"下列关于内存（RAM）的说法，正确的是（ ）",options:["断电后数据不丢失","断电后数据丢失，用于临时存储","容量比硬盘大","只能存放程序不能存放数据"],answer:1,explain:"RAM（随机存取存储器）是易失性存储器，断电后数据丢失，用于临时存储CPU正在处理的数据和程序。"},
+{id:"q-hw-04",topic:"hw",difficulty:"hard",source:"生成题",stem:"冯·诺依曼体系结构的核心思想是（ ）",options:["程序和数据存储在磁带上","程序和数据采用同一进制存储，程序可控制执行","使用十进制计算","运算器与控制器分离且无存储部件"],answer:1,explain:"冯·诺依曼核心：采用二进制，程序和数据预先存入存储器，计算机按指令顺序自动执行（存储程序原理）。"},
+{id:"q-hw-zt01",topic:"hw",difficulty:"easy",source:"2005年真题",stem:"基于冯·诺依曼提出的存储程序控制原理的计算机系统，其硬件基本结构包括：____、控制器、存储器、输入设备和输出设备。",options:["显示器","运算器","磁盘驱动器","键盘"],answer:1,explain:"冯·诺依曼体系结构的五大部件：运算器、控制器、存储器、输入设备、输出设备。"},
+{id:"q-hw-zt02",topic:"hw",difficulty:"medium",source:"2005年真题",stem:"用8位补码表示整数-126的机器码，算术右移一位后的结果是（ ）",options:["10000001","01000001","11000001","11000010"],answer:2,explain:"-126的8位补码为11000010，算术右移一位后为11100001。注意：选项可能对应不同的补码运算方式。"},
+{id:"q-hw-zt03",topic:"hw",difficulty:"easy",source:"2006年真题",stem:"衡量一台计算机优劣的主要技术指标通常是指（ ）",options:["所配备的系统软件的优劣","CPU的主频、运算速度、字长和存储容量等","显示器的分辨率、打印机的配置","软、硬盘容量的大小"],answer:1,explain:"CPU主频、运算速度（MIPS）、字长、存储容量是衡量计算机性能的核心指标。"},
+{id:"q-hw-zt04",topic:"hw",difficulty:"medium",source:"2006年真题",stem:"十进制数-52用8位二进制补码表示为（ ）",options:["11010100","10101010","11001100","01010101"],answer:2,explain:"52的二进制为00110100，取反加1得补码11001100。"},
+{id:"q-hw-zt05",topic:"hw",difficulty:"medium",source:"2007年真题",stem:"长度为1个字节的二进制整数，若采用补码表示，且由五个“1”和3个“0”组成，则可表示的最小十进制整数为（ ）",options:["-120","-113","-15","-8"],answer:2,explain:"补码中数值最小=负数最大=10000000(−128)到11111111(−1)；五个1和三个0组成，最小为10000111(−15)。"},
+{id:"q-hw-zt06",topic:"hw",difficulty:"easy",source:"2007年真题",stem:"某处理器具有32GB的寻址能力，则该处理器的地址线有（ ）",options:["36根","35根","32根","24根"],answer:1,explain:"32GB=2³⁵B，需要35根地址线。"},
+{id:"q-hw-zt07",topic:"hw",difficulty:"medium",source:"2007年真题",stem:"根据摩尔（Moore）定律，单块集成电路的集成度平均每（ ）翻一番",options:["8-14个月","18-24个月","28-34个月","38-44个月"],answer:1,explain:"摩尔定律：集成电路集成度每18-24个月翻一番。"},
+{id:"q-hw-zt08",topic:"hw",difficulty:"easy",source:"2007年真题",stem:"彩色显示器的色彩由三基色R、G、B合成，某显示器的R、G、B分别用4位二进制数表示，则它可以表示（ ）种不同的颜色",options:["65536","4096","256","12"],answer:1,explain:"4位×3基色=12位，2¹²=4096种颜色。"},
+{id:"q-os-01",topic:"os",difficulty:"easy",source:"生成题",stem:"操作系统的主要功能不包括（ ）",options:["处理机管理","存储管理","文件管理","编写应用程序"],answer:3,explain:"操作系统负责处理机管理、存储管理、设备管理、文件管理；编写应用程序是开发者的工作。"},
+{id:"q-os-02",topic:"os",difficulty:"easy",source:"生成题",stem:"下列属于单用户单任务操作系统的是（ ）",options:["DOS","Windows 10","Linux","macOS"],answer:0,explain:"DOS是典型的单用户单任务操作系统；Windows、Linux、macOS均为多用户多任务操作系统。"},
+{id:"q-os-03",topic:"os",difficulty:"medium",source:"生成题",stem:"在操作系统中，将CPU时间划分成若干小段轮流分配给各进程执行的机制称为（ ）",options:["死锁","进程调度","虚拟内存","中断处理"],answer:1,explain:"进程调度通过时间片轮转等方式让多个进程“分时共享”CPU。"},
+{id:"q-os-zt01",topic:"os",difficulty:"easy",source:"2005年真题",stem:"在Windows操作系统中，为结束陷入无响应的程序，应首先按的键是（ ）",options:["Alt+Del","Ctrl+Del","Ctrl+Alt+Del","Ctrl+Alt"],answer:2,explain:"Ctrl+Alt+Del是Windows下强制结束无响应程序的标准快捷键。"},
+{id:"q-os-zt02",topic:"os",difficulty:"medium",source:"2005年真题",stem:"在Windows的“资源管理器”窗口中，用鼠标选定连续文件的操作是（ ）",options:["单击第一个文件，然后单击最后一个文件","双击第一个文件，然后双击最后一个文件","单击第一个文件，然后按住Shift键，再单击最后一个文件","单击第一个文件，然后按住Ctrl键，再单击最后一个文件"],answer:2,explain:"Shift+点击选择连续文件；Ctrl+点击选择非连续文件。"},
+{id:"q-os-zt03",topic:"os",difficulty:"easy",source:"2006年真题",stem:"计算机软件操作系统的作用是（ ）",options:["管理系统资源，控制程序的执行","实现软硬件功能的转换","把源程序翻译成目标程序","便于进行数据处理"],answer:0,explain:"操作系统是管理计算机硬件与软件资源的系统软件，核心功能是控制程序执行。"},
+{id:"q-os-zt04",topic:"os",difficulty:"medium",source:"2007年真题",stem:"虚拟存储技术是将（ ）上的一部分作为内存来使用",options:["硬盘","缓存","光盘","内存条"],answer:0,explain:"虚拟存储技术利用硬盘空间模拟内存（页面置换），让程序可以使用比物理内存更大的地址空间。"},
+{id:"q-os-zt05",topic:"os",difficulty:"easy",source:"2007年真题",stem:"在Windows操作系统中，进行“粘贴”操作后，剪贴板中的内容（ ）",options:["变成了同类型的空白文档文件","保持不变","被清空","变成只读状态"],answer:1,explain:"粘贴操作不会改变剪贴板内容，剪贴板保持不变。"},
+{id:"q-lang-01",topic:"lang",difficulty:"easy",source:"生成题",stem:"下列属于结构化程序设计三大基本控制结构的是（ ）",options:["顺序、选择、循环","递归、迭代、分治","编译、解释、链接","输入、处理、输出"],answer:0,explain:"三大基本控制结构：顺序结构、选择结构（分支）、循环结构。"},
+{id:"q-lang-02",topic:"lang",difficulty:"medium",source:"生成题",stem:"高级程序语言需要经过（ ）才能被计算机执行",options:["解释或编译","直接执行","打印","压缩"],answer:0,explain:"高级语言需经编译（生成目标代码）或解释（逐行翻译执行）转换为机器语言后才能执行。"},
+{id:"q-lang-zt01",topic:"lang",difficulty:"easy",source:"2005年真题",stem:"能将高级语言源程序转换成目标程序的是（ ）",options:["解释程序","编辑程序","编译程序","调试程序"],answer:2,explain:"编译程序将高级语言源程序整体翻译成目标程序；解释程序逐行翻译执行。"},
+{id:"q-lang-zt02",topic:"lang",difficulty:"medium",source:"2007年真题",stem:"以下常用的高级程序设计语言中，主要用于数值计算的是（ ）",options:["FORTRAN","BASIC","Java","C"],answer:0,explain:"FORTRAN是专为科学计算和数值计算设计的语言；BASIC适合入门，Java/C通用。"},
+{id:"q-net-01",topic:"net",difficulty:"easy",source:"生成题",stem:"因特网（Internet）使用的核心协议是（ ）",options:["HTTP","FTP","TCP/IP","SMTP"],answer:2,explain:"TCP/IP是因特网的核心协议族，HTTP/FTP/SMTP等是建立在TCP/IP之上的应用层协议。"},
+{id:"q-net-02",topic:"net",difficulty:"easy",source:"生成题",stem:"下列IP地址中，属于C类地址的是（ ）",options:["10.0.0.1","192.168.1.1","224.1.1.1","172.16.0.1"],answer:1,explain:"C类地址范围为192.0.0.0~223.255.255.255。"},
+{id:"q-net-03",topic:"net",difficulty:"medium",source:"生成题",stem:"域名系统（DNS）的主要功能是（ ）",options:["将IP地址转换为MAC地址","将域名转换为IP地址","为网站提供HTTPS加密","分配IP地址"],answer:1,explain:"DNS负责将域名解析为IP地址，IP→MAC是ARP的功能。"},
+{id:"q-net-zt01",topic:"net",difficulty:"easy",source:"2005年真题",stem:"在Internet中，用户电子邮件地址的表示方式为（ ）",options:["FTP://用户名.主机名","http://用户名.主机名","用户名.企业名(商标名).单位性质代码.国家代码","用户名@主机名"],answer:3,explain:"电子邮件地址标准格式为：用户名@主机域名。"},
+{id:"q-net-zt02",topic:"net",difficulty:"medium",source:"2006年真题",stem:"已知用户登录名为huaj，用户所在的主机名为sohu.com，则正确的电子邮件地址是（ ）",options:["@huaj.sohu.com","sohu.com@huaj","@sohu.com.huaj","huaj@sohu.com"],answer:3,explain:"电子邮件地址格式：用户名@主机域名，即huaj@sohu.com。"},
+{id:"q-net-zt03",topic:"net",difficulty:"medium",source:"2007年真题",stem:"在Internet上，为了方便用户记忆，给所有入网的主机一个符号名即域名，完成域名空间到IP地址空间映射的系统是（ ）",options:["FTP","DNS","DBMS","DHCP"],answer:1,explain:"DNS（域名系统）负责域名与IP地址之间的解析映射；DHCP是动态分配IP地址。"},
+{id:"q-net-zt04",topic:"net",difficulty:"medium",source:"2006年真题",stem:"在Internet的IPv4网络地址分类中，B类IP地址的每个网络可容纳（ ）台主机",options:["254","65534","65万","1678万"],answer:1,explain:"B类IP地址有16位网络位+16位主机位，主机数=2¹⁶−2=65534。"},
+{id:"q-net-zt05",topic:"net",difficulty:"medium",source:"2007年真题",stem:"在浏览Web网页时，URL http://home.microsoft.com/main/index.htm 中每一部分的含义是（ ）",options:["服务协议http、目录名home.microsoft.com、主机域名main、文件名index.htm","主机域名http、服务协议home.microsoft.com、目录名main、文件名index.htm","目录名http、主机域名home.microsoft.com、服务标志main、文件名index.htm","服务协议http、主机域名home.microsoft.com、目录名main、文件名index.htm"],answer:3,explain:"URL结构：协议://主机域名/目录/文件名。"},
+{id:"q-net-zt06",topic:"net",difficulty:"hard",source:"2005年真题",stem:"计算机以太网采用的无屏蔽双绞线（UTP）的连接器为（ ）",options:["RJ-11","RJ-45","BNC","AUI"],answer:1,explain:"以太网UTP双绞线使用RJ-45水晶头；RJ-11用于电话线，BNC/AUI是旧式连接器。"},
+{id:"q-mm-01",topic:"mm",difficulty:"easy",source:"生成题",stem:"下列文件格式中，属于无损压缩的图像格式是（ ）",options:["JPG","PNG","MP3","AVI"],answer:1,explain:"PNG支持无损压缩；JPG是有损压缩的图像格式。"},
+{id:"q-mm-02",topic:"mm",difficulty:"medium",source:"生成题",stem:"数字音频的音质主要取决于（ ）",options:["采样频率和量化位数","文件大小","音频格式后缀","播放软件"],answer:0,explain:"音频数字化通过采样和量化完成，采样频率和量化位数直接决定音质。"},
+{id:"q-mm-zt01",topic:"mm",difficulty:"medium",source:"2007年真题",stem:"在某声音的数字化过程中，使用44.1KHz的取样频率、16位量化位数，则采集四声道的此声音一分钟需要的存储空间约为（ ）",options:["165.375MB","21.168MB","20.672MB","10.584MB"],answer:2,explain:"存储空间=采样率×位数÷8×声道×时间=44100×16÷8×4×60=20.672MB。"},
+{id:"q-mm-zt02",topic:"mm",difficulty:"medium",source:"2006年真题",stem:"下列关于数字图像与图形的叙述中，错误的是（ ）",options:["取样图像的数字化过程一般分为扫描、分色、取样和量化等处理步骤","为了使网页传输的图像数据尽可能少，常用的GIF格式图像文件采用了有损压缩","矢量图形（简称图形）是指使用计算机技术合成的图像","计算机辅助设计和计算机动画是计算机合成图像的典型应用"],answer:1,explain:"GIF格式采用无损压缩（LZW算法），不是有损压缩。"},
+{id:"q-cloud-01",topic:"cloud",difficulty:"easy",source:"生成题",stem:"云计算按照服务层次分类，提供操作系统和运行环境供用户部署应用的服务模式是（ ）",options:["IaaS","PaaS","SaaS","DaaS"],answer:1,explain:"PaaS（平台即服务）提供开发运行平台；IaaS提供基础设施；SaaS提供完整应用。"},
+{id:"q-cloud-02",topic:"cloud",difficulty:"medium",source:"生成题",stem:"下列关于云计算的说法，错误的是（ ）",options:["资源可以按需弹性扩展","通常以订阅方式付费","所有服务都必须私有部署","支持多租户共享资源"],answer:2,explain:"云计算有公有云、私有云、混合云、社区云等多种形式，并非必须私有部署。"},
+{id:"q-cloud-03",topic:"cloud",difficulty:"hard",source:"生成题",stem:"下列关于公有云与私有云的区别，正确的是（ ）",options:["公有云比私有云安全性更高","私有云通常部署在组织内部，资源专属；公有云由第三方提供商维护，多租户共享","公有云只能离线使用","私有云没有弹性扩展能力"],answer:1,explain:"私有云是组织内部专属部署；公有云由云服务商维护，多租户共享，通过虚拟化实现弹性。"},
+{id:"q-bigdata-01",topic:"bigdata",difficulty:"easy",source:"生成题",stem:"描述大数据特征的“4V”不包括（ ）",options:["Volume（大量）","Velocity（高速）","Validity（有效）","Variety（多样）"],answer:2,explain:"大数据4V：Volume、Velocity、Variety、Value，没有Validity。"},
+{id:"q-bigdata-02",topic:"bigdata",difficulty:"medium",source:"生成题",stem:"下列不属于大数据关键技术的是（ ）",options:["分布式存储","MapReduce并行计算","数据可视化","关系数据库的二维表结构"],answer:3,explain:"分布式存储、并行计算、可视化是大数据核心技术；二维表结构是传统数据库概念。"},
+{id:"q-ai-01",topic:"ai",difficulty:"easy",source:"生成题",stem:"人工智能的核心研究目标之一是让机器具备（ ）",options:["替代人类的所有行为","模拟、延伸和扩展人的智能","完全自主地决定伦理","无需数据即可学习"],answer:1,explain:"AI的目标是模拟、延伸和扩展人的智能，如学习、推理、感知、决策等。"},
+{id:"q-ai-02",topic:"ai",difficulty:"medium",source:"生成题",stem:"下列属于人工智能应用的是（ ）",options:["Excel表格排序","图像识别","计算器运算","Word字体设置"],answer:1,explain:"图像识别是典型的机器学习应用；其他都是确定性算法或UI操作。"},
+{id:"q-bc-01",topic:"blockchain",difficulty:"easy",source:"生成题",stem:"区块链最核心的特征是（ ）",options:["中心化存储","数据不可篡改","只能用于加密货币","必须联网使用"],answer:1,explain:"区块链通过链式结构和哈希算法保证数据不可篡改，是分布式账本。"},
+{id:"q-bc-02",topic:"blockchain",difficulty:"medium",source:"生成题",stem:"区块链中每个区块通过什么与前一区块相连（ ）",options:["时间戳","前一个区块的哈希值","用户密码","IP地址"],answer:1,explain:"每个区块头包含前一区块的哈希值，形成链式结构，任何篡改都会被检测。"},
+{id:"q-c-basic-01",topic:"c-basic",difficulty:"easy",source:"生成题",stem:"C语言中，int类型变量默认占用的字节数通常是（ ）",options:["1","2","4","8"],answer:2,explain:"在32位和64位平台上，int通常占用4个字节（32位）。"},
+{id:"q-c-basic-02",topic:"c-basic",difficulty:"medium",source:"生成题",stem:"下列C语言变量名，合法的是（ ）",options:["2name","my-var","_myVar","class"],answer:2,explain:"C语言变量名以字母或下划线开头，不能含连字符，不能是关键字。"},
+{id:"q-c-ctrl-01",topic:"c-ctrl",difficulty:"easy",source:"生成题",stem:"C语言中，for(int i=0; i<5; i++) 循环体共执行（ ）次",options:["4","5","6","0"],answer:1,explain:"i从0到4（i=0,1,2,3,4）共5次。"},
+{id:"q-c-ctrl-02",topic:"c-ctrl",difficulty:"medium",source:"生成题",stem:"C语言中，while(1) 的含义是（ ）",options:["执行一次","永远不执行","无限循环","执行两次"],answer:2,explain:"1在C语言中为真值，while(1)构成无限循环，通常用break跳出。"},
+{id:"q-c-ctrl-03",topic:"c-ctrl",difficulty:"hard",source:"生成题",stem:"下列C语言代码段的输出是（ ）\nfor(int i=0; i<4; i++) { if(i==2) continue; printf(\"%d\", i); }",options:["0123","013","012","123"],answer:1,explain:"i=0,1正常打印；i=2时continue跳过；i=3打印。输出为013。"},
+{id:"q-c-func-01",topic:"c-func",difficulty:"easy",source:"生成题",stem:"C语言中，函数定义的返回值类型省略（旧式写法规约）时默认为（ ）",options:["void","int","float","char"],answer:1,explain:"C89标准中，函数若未指定返回类型，默认为int（现代标准中必须显式指定）。"},
+{id:"q-c-func-02",topic:"c-func",difficulty:"medium",source:"生成题",stem:"C语言中，函数参数传递的方式默认是（ ）",options:["地址传递","值传递","引用传递","指针传递"],answer:1,explain:"C语言函数参数默认是值传递，形值是实值的副本，函数内部修改不影响实参。"},
+{id:"q-c-array-01",topic:"c-array",difficulty:"easy",source:"生成题",stem:"声明 int a[5]; 则a数组的元素个数是（ ）",options:["4","5","6","不确定"],answer:1,explain:"int a[5] 声明5个元素，下标从0开始到4。"},
+{id:"q-c-array-02",topic:"c-array",difficulty:"medium",source:"生成题",stem:"C语言中，数组名在表达式中（ ）",options:["代表数组本身","代表数组首元素地址","代表数组长度","代表最后一个元素"],answer:1,explain:"在C语言中，数组名在大多数表达式中会“退化”为首元素地址（指针）。"},
+{id:"q-c-array-03",topic:"c-array",difficulty:"hard",source:"生成题",stem:"以下C语言代码的输出结果是（ ）\nint a[] = {1, 2, 3, 4, 5};\nint *p = a;\nprintf(\"%d\", *(p+3));",options:["1","3","4","5"],answer:2,explain:"p指向a[0]，*(p+3)即a[3]，值为4。"},
+{id:"q-db-basic-01",topic:"db-basic",difficulty:"easy",source:"生成题",stem:"数据库管理系统（DBMS）的主要功能不包括（ ）",options:["数据定义","数据查询","数据备份与恢复","操作系统内核调度"],answer:3,explain:"DBMS负责数据定义、查询、更新、备份恢复等；操作系统内核调度是OS的功能。"},
+{id:"q-db-basic-02",topic:"db-basic",difficulty:"medium",source:"生成题",stem:"在关系数据库中，唯一标识一行记录的属性称为（ ）",options:["外键","主键","索引","视图"],answer:1,explain:"主键（Primary Key）能够唯一标识表中一条记录，不能为NULL。"},
+{id:"q-db-zt01",topic:"db-basic",difficulty:"medium",source:"2005年真题",stem:"数据库系统中，数据的逻辑独立性是指（ ）",options:["应用程序独立于系统逻辑模式","系统逻辑模式独立于数据存储模式","系统用户模式独立于数据存储模式","应用程序独立于系统用户模式"],answer:1,explain:"逻辑独立性指外模式（用户模式）与模式（逻辑模式）之间的独立性，即模式改变时外模式不受影响。"},
+{id:"q-db-zt02",topic:"db-basic",difficulty:"medium",source:"2007年真题",stem:"用二维表来表示实体集及实体集之间联系的数据模型称为（ ）",options:["层次模型","面向对象模型","网状模型","关系模型"],answer:3,explain:"关系模型使用二维表表示实体和联系。"},
+{id:"q-db-zt03",topic:"db-basic",difficulty:"easy",source:"2006年真题",stem:"关系数据库标准语言SQL的查询语句“SELECT A1, A2 FROM R1, R2 WHERE F”中，SELECT子句和WHERE子句分别实现关系代数中的（ ）",options:["投影、选择运算","选择、投影运算","并、交运算","交、并运算"],answer:0,explain:"SELECT实现投影（选列），WHERE实现选择（选行）。"},
+{id:"q-sql-01",topic:"sql-crud",difficulty:"easy",source:"生成题",stem:"MySQL中，从表students中查询所有学生姓名的SQL语句是（ ）",options:["SELECT name FROM students","SHOW name FROM students","FETCH name FROM students","GET name FROM students"],answer:0,explain:"SELECT ... FROM 是SQL标准查询语法。"},
+{id:"q-sql-02",topic:"sql-crud",difficulty:"medium",source:"生成题",stem:"向表orders中插入一条记录的SQL语句，正确写法是（ ）",options:["INSERT INTO orders VALUES(...)","ADD INTO orders VALUES(...)","APPEND TO orders VALUES(...)","CREATE INTO orders VALUES(...)"],answer:0,explain:"INSERT INTO table_name VALUES (...) 是标准插入语法。"},
+{id:"q-sql-03",topic:"sql-crud",difficulty:"medium",source:"生成题",stem:"删除表students中学号号为'2023001'的记录的SQL是（ ）",options:["DROP WHERE 学号='2023001'","DELETE FROM students WHERE 学号='2023001'","REMOVE FROM students WHERE 学号='2023001'","ERASE students WHERE 学号='2023001'"],answer:1,explain:"DELETE FROM 表名 WHERE 条件 用于删除记录；DROP是删除表本身。"},
+{id:"q-sql-04",topic:"sql-crud",difficulty:"hard",source:"生成题",stem:"查询表students中score大于80的所有学生，并降序排列，正确SQL是（ ）",options:["SELECT * FROM students WHERE score>80 ORDER BY score DESC","SELECT * FROM students WHERE score>80 ORDER BY score ASC","SELECT * FROM students WHERE score<80 ORDER BY score DESC","SELECT score FROM students HAVING score>80 ORDER BY score DESC"],answer:0,explain:"WHERE用于行级过滤，ORDER BY ... DESC为降序；HAVING用于分组后过滤。"},
+{id:"q-sql-zt01",topic:"sql-crud",difficulty:"medium",source:"2007年真题",stem:"已知学生关系：学生（学号、姓名、年龄、住址），SQL查询语句：SELECT 姓名，年龄 FROM 学生 WHERE 住址='江苏'，则该语句对学生关系进行了（ ）操作",options:["交和选择","投影和选择","选择和连接","连接和投影"],answer:1,explain:"SELECT 姓名，年龄是投影（选列），WHERE 住址='江苏'是选择（选行）。"},
+{id:"q-uml-01",topic:"uml",difficulty:"easy",source:"生成题",stem:"UML中，用于描述系统功能的参与者与用例关系的图是（ ）",options:["类图","用例图","时序图","活动图"],answer:1,explain:"用例图（Use Case Diagram）展示系统外部参与者与系统功能之间的关系。"},
+{id:"q-uml-02",topic:"uml",difficulty:"medium",source:"生成题",stem:"UML类图中，两个类之间的“继承”关系用（ ）表示",options:["实线加空心三角","虚线加空心圆","实线加菱形","虚线加箭头"],answer:0,explain:"继承/泛化关系用实线加空心三角形（三角指向父类）。"},
+{id:"q-lan-01",topic:"lan",difficulty:"easy",source:"生成题",stem:"局域网（LAN）的典型特征是（ ）",options:["覆盖范围大（跨国）","覆盖范围小（几米到几公里），带宽高","必须使用卫星通信","不支持TCP/IP"],answer:1,explain:"LAN覆盖小范围，带宽高、时延低，常用以太网、Wi-Fi等。"},
+{id:"q-lan-02",topic:"lan",difficulty:"medium",source:"生成题",stem:"搭建基本以太网，下列设备中必不可少的是（ ）",options:["调制解调器","交换机或集线器","路由器","防火墙"],answer:1,explain:"局域网内设备互联需要交换机；路由器是连接广域网才需要的设备。"},
+{id:"q-win10-01",topic:"win10",difficulty:"easy",source:"生成题",stem:"Windows 10中，打开“运行”对话框的快捷键是（ ）",options:["Win+R","Ctrl+R","Alt+F4","F5"],answer:0,explain:"Win+R打开“运行”对话框；Alt+F4关闭当前窗口；F5刷新。"},
+{id:"q-win10-02",topic:"win10",difficulty:"medium",source:"生成题",stem:"Windows 10中，管理用户账户和权限的工具是（ ）",options:["控制面板→用户账户","命令提示符","设备管理器","磁盘清理"],answer:0,explain:"用户账户管理在“控制面板→用户账户”或“设置→账户”中完成。"},
+{id:"q-linux-01",topic:"linux",difficulty:"easy",source:"生成题",stem:"CentOS 7中，查看当前所在目录路径的命令是（ ）",options:["cd","pwd","ls","dir"],answer:1,explain:"pwd（Print Working Directory）显示当前目录路径。"},
+{id:"q-linux-02",topic:"linux",difficulty:"medium",source:"生成题",stem:"CentOS 7中，以root身份修改文件权限使其他用户可读、可执行的命令是（ ）",options:["chmod o+rx filename","chown o+rx filename","ln o+rx filename","cat o+rx filename"],answer:0,explain:"chmod修改权限位，o代表others，+rx增加读和执行权限。"},
+{id:"q-linux-03",topic:"linux",difficulty:"medium",source:"生成题",stem:"CentOS 7中，安装软件包通常使用的命令是（ ）",options:["yum install 包名","apt install 包名","rpm -v 包名","dpkg -i 包名"],answer:0,explain:"CentOS/RHEL系列使用yum（新版用dnf）；apt/dpkg是Debian/Ubuntu系的命令。"}
+];
+
+</script>
+<script src="data/banks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
