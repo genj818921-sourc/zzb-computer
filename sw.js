@@ -1,6 +1,6 @@
 /* 专转本刷题 Service Worker —— 首访后整站离线可用（iPhone 添加到主屏幕后断网也能刷题）。
  * 更新网页文件后请把 VERSION 加 1，用户再次联网打开时会自动换新缓存。 */
-const VERSION = "zzb-offline-v2";
+const VERSION = "zzb-offline-v4";
 const ASSETS = [
   "./",
   "./index.html",

@@ -4,8 +4,40 @@
 
   // ================= 常量与配置 =================
   var LS_KEY = "zzb-computer-v2"; // 沿用旧版 key，旧记录自动迁移
+  var REVIEW_KEY = "zzb-review-cache-v1"; // 解析修改建议缓存区（待审核 / 已通过 / 已驳回）
+  var OVERRIDE_KEY = "zzb-computer-overrides-v1"; // 已通过审核并生效的解析修订
   var DAY = 24 * 60 * 60 * 1000;
-  var INTERVALS = [1, 2, 4, 7, 15, 30]; // 天
+  var INTERVALS = [1, 2, 4, 7, 15, 30]; // 天：对应复习等级 L1 ~ L6
+
+  // 线性矢量图标（Lucide 风格，ISC 许可路径，内联后离线可用）
+  var ICONS = {
+    "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    "circle-x": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+    "check-circle": '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
+    "graduation-cap": '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    "notebook-pen": '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .855-.506z"/>',
+    "bar-chart-3": '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    "map": '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+    "play": '<polygon points="6 3 20 12 6 21 6 3"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    "calendar-days": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+    "flame": '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    "lightbulb": '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    "square-pen": '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+    "skip-forward": '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
+    "arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    "arrow-left": '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    "check": '<path d="M20 6 9 17l-5-5"/>',
+    "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    "eraser": '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+    "inbox": '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+    "send": '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>'
+  };
 
   var TOPIC_NAMES = {
     hw: "计算机硬件基础",
@@ -87,9 +119,14 @@
   var ALL_QUESTIONS = [];
   var QUESTION_MAP = {};
   var STATE = { answers: {} };
-  var quiz = null;          // 当前一轮：{questions, i, correct, wrong, results, answered, selected}
+  var REVIEW_CACHE = [];   // 解析修改建议缓存区
+  var OVERRIDES = {};      // 审核通过后生效的解析修订：qid -> { explain, suggestionId, appliedAt }
+  var quiz = null;         // 当前一轮：{questions, i, correct, wrong, skipped, results, answered, selected}
   var topicSel = "all";
   var loadNote = "";
+  var adminFilter = "pending";
+  var adminLastPage = "page-quiz";
+  var toastTimer = null;
 
   // ================= 小型 DOM 工具 =================
   function $(id) { return document.getElementById(id); }
@@ -100,6 +137,53 @@
     return e;
   }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  function hydrateIcons(root) {
+    try {
+      var scope = root || document;
+      var nodes = scope.querySelectorAll("[data-icon]");
+      for (var i = 0; i < nodes.length; i++) {
+        var name = nodes[i].dataset && nodes[i].dataset.icon;
+        if (!name || !ICONS[name]) continue;
+        nodes[i].innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+      }
+    } catch (e) { /* 自测桩等无查询能力的环境忽略 */ }
+  }
+  function iconEl(name) {
+    var s = el("span", "ic");
+    s.dataset.icon = name;
+    try {
+      if (ICONS[name]) {
+        s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+      }
+    } catch (e) {}
+    return s;
+  }
+  function showEmpty(box, iconName, text, ctaText, ctaFn) {
+    clear(box);
+    var wrap = el("div", "empty");
+    var ico = el("div", "empty-ico");
+    ico.appendChild(iconEl(iconName));
+    wrap.appendChild(ico);
+    wrap.appendChild(el("div", "", text));
+    if (ctaText && ctaFn) {
+      var row = el("div", "empty-cta");
+      var b = el("button", "btn soft sm", ctaText);
+      b.type = "button";
+      b.addEventListener("click", ctaFn);
+      row.appendChild(b);
+      wrap.appendChild(row);
+    }
+    box.appendChild(wrap);
+  }
+  function showToast(msg, kind) {
+    var t = $("toast");
+    if (!t) { return; }
+    t.textContent = msg;
+    t.className = "toast show" + (kind ? " " + kind : "");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = "toast"; }, 2600);
+  }
 
   // ================= 数据加载 =================
   function normalizeQuestion(raw) {
@@ -178,15 +262,18 @@
         r = {
           correct: ok, ts: ts, right: ok ? 1 : 0, wrong: ok ? 0 : 1, attempts: 1,
           streak: ok ? 1 : 0, level: ok ? 1 : 0,
-          due: ts + (ok ? INTERVALS[1] : INTERVALS[0]) * DAY
+          due: ts + (ok ? INTERVALS[0] : 0) * DAY
         };
       }
-      if (typeof r.level !== "number") r.level = 0;
+      if (typeof r.level !== "number" || r.level < 0) r.level = 0;
+      if (r.level > INTERVALS.length) r.level = INTERVALS.length;
       if (typeof r.due !== "number") r.due = now;
       if (typeof r.right !== "number") r.right = 0;
       if (typeof r.wrong !== "number") r.wrong = 0;
       if (typeof r.attempts !== "number") r.attempts = 0;
       if (typeof r.streak !== "number") r.streak = 0;
+      // 旧版本把答错题排到第二天：统一迁移为「立刻进入今日复习」
+      if (r.correct === false && r.due > now) r.due = now;
       obj.answers[id] = r;
     });
     STATE = obj;
@@ -197,24 +284,70 @@
     try { localStorage.setItem(LS_KEY, JSON.stringify(STATE)); } catch (e) { /* 存储不可用时忽略 */ }
   }
 
+  function loadReviewData() {
+    try {
+      var raw = localStorage.getItem(REVIEW_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          REVIEW_CACHE = arr.filter(function (x) { return x && typeof x === "object" && x.id; });
+        }
+      }
+    } catch (e) { /* 忽略损坏缓存 */ }
+    REVIEW_CACHE.forEach(function (s) {
+      if (!s.status) s.status = "pending";
+      if (!s.createdAt) s.createdAt = Date.now();
+    });
+    try {
+      var raw2 = localStorage.getItem(OVERRIDE_KEY);
+      if (raw2) {
+        var obj = JSON.parse(raw2);
+        if (obj && typeof obj === "object" && !Array.isArray(obj)) OVERRIDES = obj;
+      }
+    } catch (e) { OVERRIDES = {}; }
+  }
+  function saveReviewCache() {
+    try { localStorage.setItem(REVIEW_KEY, JSON.stringify(REVIEW_CACHE)); } catch (e) {}
+  }
+  function saveOverrides() {
+    try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(OVERRIDES)); } catch (e) {}
+  }
+
+  // 当前生效解析：审核通过的修订优先于题库原解析
+  function currentExplain(q) {
+    if (!q) return "";
+    var ov = OVERRIDES[q.id];
+    if (ov && typeof ov.explain === "string" && ov.explain !== "") return ov.explain;
+    return q.explain || "";
+  }
+  function pendingFor(qid) {
+    for (var i = REVIEW_CACHE.length - 1; i >= 0; i--) {
+      if (REVIEW_CACHE[i].qid === qid && REVIEW_CACHE[i].status === "pending") return REVIEW_CACHE[i];
+    }
+    return null;
+  }
+
   // 记录一次作答：更新统计 + 复习间隔
-  function recordAnswer(q, correct) {
+  // 答对：等级 +1，按 1/2/4/7/15/30 天延长；答错或跳过：等级归零，立刻进入今日复习
+  function recordAnswer(q, correct, skipped) {
     var now = Date.now();
     var r = STATE.answers[q.id];
     if (!r) r = { right: 0, wrong: 0, attempts: 0, streak: 0, level: 0 };
     r.attempts++;
     r.ts = now;
     r.correct = !!correct;
+    r.skipped = !!(skipped && !correct);
     if (correct) {
       r.right++;
       r.streak++;
-      r.level = Math.min((r.level || 0) + 1, INTERVALS.length - 1);
+      r.level = Math.min((r.level || 0) + 1, INTERVALS.length);
+      r.due = now + INTERVALS[r.level - 1] * DAY;
     } else {
       r.wrong++;
       r.streak = 0;
       r.level = 0;
+      r.due = now;
     }
-    r.due = now + INTERVALS[r.level] * DAY;
     STATE.answers[q.id] = r;
     saveState();
   }
@@ -255,7 +388,7 @@
     var out = [];
     ALL_QUESTIONS.forEach(function (q) {
       var r = STATE.answers[q.id];
-      if (r && r.attempts > 0 && r.due <= now) out.push({ q: q, r: r });
+      if (r && r.attempts > 0 && (r.due <= now || r.correct === false)) out.push({ q: q, r: r });
     });
     out.sort(function (a, b) { return a.r.due - b.r.due; });
     return out;
@@ -273,6 +406,11 @@
   function fmtDate(ts) {
     var d = new Date(ts);
     return (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts || Date.now());
+    function p(n) { return n < 10 ? "0" + n : String(n); }
+    return (d.getMonth() + 1) + "-" + d.getDate() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
 
   // ================= 考试倒计时 & 学习仪表盘（常驻侧栏） =================
@@ -370,12 +508,11 @@
       var m = calcMastery(tid);
       var item = el("div", "topic-item" + (topicSel === tid ? " sel" : ""));
       item.dataset.topic = tid;
+      item.setAttribute && item.setAttribute("role", "button");
       var dot = el("span", "dot" + (m.mastery >= 70 && m.attempts > 0 ? " ok" : ""));
       item.appendChild(dot);
       item.appendChild(el("span", "", TOPIC_NAMES[tid]));
-      var cnt = el("span", "", count + " 题");
-      cnt.style.cssText = "margin-left:auto;font-size:.8em;opacity:.8;flex-shrink:0";
-      item.appendChild(cnt);
+      item.appendChild(el("span", "topic-count", count + " 题"));
       item.addEventListener("click", function () { setTopic(tid); });
       box.appendChild(item);
     });
@@ -440,7 +577,9 @@
 
   function startQuizQuestions(qs) {
     if (!qs || !qs.length) return;
-    quiz = { questions: qs, i: 0, correct: 0, wrong: 0, results: [], answered: false, selected: {} };
+    quiz = { questions: qs, i: 0, correct: 0, wrong: 0, skipped: 0, results: [], answered: false, selected: {} };
+    // 从复习计划 / 错题集 / 仪表盘进入时，必须同步切回刷题页，否则答题卡片被隐藏，看起来像“点了没用”
+    switchTab("quiz");
     showView("active");
     renderQuestion();
     window.scrollTo(0, 0);
@@ -448,7 +587,7 @@
 
   function startNormalQuiz() {
     var pool = currentPool();
-    if (!pool.length) { alert("当前筛选条件下没有题目，请调整范围。"); return; }
+    if (!pool.length) { showToast("当前筛选条件下没有题目，请调整范围。", "warn"); return; }
     var countSel = parseInt($("fltCount").value, 10) || 0;
     var n = countSel > 0 ? Math.min(countSel, pool.length) : pool.length;
     startQuizQuestions(shuffle(pool).slice(0, n));
@@ -456,13 +595,17 @@
 
   function startDueQuiz() {
     var list = dueQuestions().map(function (x) { return x.q; });
-    if (!list.length) { alert("今天没有到期的复习题，去刷点新题吧～"); return; }
+    if (!list.length) {
+      showToast("今天没有待复习的题目。答错或跳过的题会立刻出现在这里～", "warn");
+      if (document.querySelector && document.querySelector(".page.active") && document.querySelector(".page.active").id === "page-review") renderReview();
+      return;
+    }
     startQuizQuestions(list);
   }
 
   function startWrongQuiz() {
     var list = shuffle(wrongQuestions().map(function (x) { return x.q; }));
-    if (!list.length) { alert("错题本目前是空的，继续保持～"); return; }
+    if (!list.length) { showToast("错题集目前是空的，继续保持～", "ok"); return; }
     startQuizQuestions(list);
   }
 
@@ -493,13 +636,52 @@
     return s;
   }
 
+  function scoreText() {
+    var s = "✓" + quiz.correct + " ✗" + quiz.wrong;
+    if (quiz.skipped) s += " ↷" + quiz.skipped;
+    return s;
+  }
+
+  function updateExplainTag(q) {
+    var tag = $("qExplainTag");
+    if (!tag) return;
+    if (OVERRIDES[q.id]) tag.style.display = "inline-flex";
+    else tag.style.display = "none";
+  }
+
+  function updateSuggestUI(q) {
+    var state = $("qSuggestState");
+    var btnText = $("qSuggestBtnText");
+    var pend = pendingFor(q.id);
+    if (pend) {
+      state.textContent = "已提交，等待审核";
+      state.classList.add("show");
+      state.style.display = "inline-flex";
+      if (btnText) btnText.textContent = "修改我的建议";
+    } else {
+      state.textContent = "";
+      state.classList.remove("show");
+      state.style.display = "none";
+      if (btnText) btnText.textContent = "申请修改解析";
+    }
+  }
+
+  function resetSuggestForm(q) {
+    var form = $("qSuggestForm");
+    if (form) { form.classList.remove("show"); form.style.display = "none"; }
+    if ($("qSuggestText")) $("qSuggestText").value = "";
+    if ($("qSuggestReason")) $("qSuggestReason").value = "";
+    if ($("qSuggestMsg")) { $("qSuggestMsg").textContent = ""; $("qSuggestMsg").className = "suggest-msg"; }
+    if (q) updateSuggestUI(q);
+  }
+
   function renderQuestion() {
     var q = quiz.questions[quiz.i];
     var total = quiz.questions.length;
 
     $("qNum").textContent = (quiz.i + 1) + " / " + total;
     $("qBar").style.width = (quiz.i / total * 100) + "%";
-    $("qScore").textContent = "✓" + quiz.correct + " ✗" + quiz.wrong;
+    $("qScore").textContent = scoreText();
 
     var meta = $("qMeta");
     clear(meta);
@@ -516,19 +698,25 @@
     clear(fill);
     fill.style.display = "none";
 
-    $("qAnswer").textContent = "";
-    $("qAnswer").classList.remove("show");
+    var ans = $("qAnswer");
+    ans.textContent = "";
+    ans.className = "answer-panel";
     $("qExplain").classList.remove("show");
     $("qExplainText").textContent = "";
+    $("qExplainTag").style.display = "none";
     $("qHint").style.display = "none";
 
     $("qSubmit").style.display = "";
     $("qSubmit").disabled = true;
     $("qSubmit").textContent = "提交答案";
+    $("qSkip").style.display = "";
+    $("qSkip").disabled = false;
     $("qNext").style.display = "none";
 
     quiz.answered = false;
     quiz.selected = {};
+
+    resetSuggestForm(q);
 
     if (q.type === "fill") {
       fill.style.display = "block";
@@ -577,6 +765,72 @@
     $("qSubmit").disabled = Object.keys(quiz.selected).length === 0;
   }
 
+  function revealQuestion(skipped, correct) {
+    var q = quiz.questions[quiz.i];
+    quiz.answered = true;
+    var isLast = quiz.i === quiz.questions.length - 1;
+    var ok = correct && !skipped;
+
+    // 选项 / 输入框着色
+    if (q.type !== "fill") {
+      var correctSet = {};
+      if (Array.isArray(q.answer)) q.answer.forEach(function (i) { correctSet[i] = true; });
+      else correctSet[q.answer] = true;
+      var btns = $("qOptions").querySelectorAll(".option-btn");
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.remove("sel");
+        if (correctSet[i]) btns[i].classList.add("correct");
+        else if (!skipped && quiz.selected[i]) btns[i].classList.add("wrong");
+      }
+    } else {
+      var inp = $("qFill").querySelector("input");
+      if (inp) {
+        inp.disabled = true;
+        if (skipped) inp.classList.add("skipped");
+        else inp.classList.add(correct ? "correct" : "wrong");
+      }
+    }
+
+    $("qSubmit").style.display = "none";
+    $("qSkip").style.display = "none";
+
+    // 答案提示条
+    var ans = $("qAnswer");
+    clear(ans);
+    var iconName = ok ? "check-circle" : (skipped ? "skip-forward" : "x-circle");
+    var msg = skipped ? "已跳过，本题已加入错题集" : (ok ? "回答正确" : "回答错误，已加入错题集");
+    ans.appendChild(iconEl(iconName));
+    ans.appendChild(el("span", "answer-text", msg + "　正确答案：" + answerText(q)));
+    ans.className = "answer-panel show " + (ok ? "is-ok" : (skipped ? "is-skip" : "is-bad"));
+
+    // 解析（审核通过的修订优先）
+    var exp = currentExplain(q);
+    $("qExplainText").textContent = exp || "暂无解析。";
+    $("qExplain").classList.add("show");
+    updateExplainTag(q);
+    updateSuggestUI(q);
+
+    // 下一题按钮
+    var next = $("qNext");
+    clear(next);
+    next.appendChild(el("span", "", isLast ? "查看本轮结果" : "下一题"));
+    next.appendChild(iconEl("arrow-right"));
+    next.style.display = "flex";
+
+    // 计分与入库
+    if (skipped) quiz.skipped++;
+    else if (correct) quiz.correct++;
+    else quiz.wrong++;
+    quiz.results.push({ id: q.id, correct: ok, skipped: !!skipped });
+
+    $("qScore").textContent = scoreText();
+    $("qBar").style.width = ((quiz.i + 1) / quiz.questions.length * 100) + "%";
+
+    recordAnswer(q, ok, skipped);
+    refreshCounters();
+    if (typeof updateMasteryPreview === "function") updateMasteryPreview();
+  }
+
   function submitAnswer() {
     if (!quiz || quiz.answered) return;
     var q = quiz.questions[quiz.i];
@@ -596,49 +850,13 @@
       var nv = normalizeAnswer(val);
       correct = nv !== "" && accepts.some(function (a) { return normalizeAnswer(a) === nv; });
     }
+    revealQuestion(false, correct);
+  }
 
-    quiz.answered = true;
-    var isLast = quiz.i === quiz.questions.length - 1;
-
-    // 选项卡着色
-    if (q.type !== "fill") {
-      var correctSet = {};
-      if (Array.isArray(q.answer)) q.answer.forEach(function (i) { correctSet[i] = true; });
-      else correctSet[q.answer] = true;
-      var btns = $("qOptions").querySelectorAll(".option-btn");
-      for (var i = 0; i < btns.length; i++) {
-        btns[i].classList.remove("sel");
-        if (correctSet[i]) btns[i].classList.add("correct");
-        else if (quiz.selected[i]) btns[i].classList.add("wrong");
-      }
-      $("qSubmit").style.display = "none";
-    } else {
-      var inp = $("qFill").querySelector("input");
-      if (inp) { inp.disabled = true; inp.classList.add(correct ? "correct" : "wrong"); }
-      $("qSubmit").style.display = "none";
-    }
-
-    $("qAnswer").textContent = (correct ? "✅ 回答正确！" : "❌ 回答错误") + "  正确答案：" + answerText(q);
-    $("qAnswer").classList.add("show");
-
-    if (q.explain) {
-      $("qExplainText").textContent = q.explain;
-    } else {
-      $("qExplainText").textContent = "暂无解析。";
-    }
-    $("qExplain").classList.add("show");
-
-    $("qNext").style.display = "block";
-    $("qNext").textContent = isLast ? "查看本轮结果 →" : "下一题 →";
-
-    if (correct) quiz.correct++; else quiz.wrong++;
-    quiz.results.push({ id: q.id, correct: correct });
-    $("qScore").textContent = "✓" + quiz.correct + " ✗" + quiz.wrong;
-    $("qBar").style.width = ((quiz.i + 1) / quiz.questions.length * 100) + "%";
-
-    recordAnswer(q, correct);
-    refreshCounters();
-    if (typeof updateMasteryPreview === "function") updateMasteryPreview();
+  // 跳过：直接显示正确答案与解析，并按错题计入错题集 + 立刻进入今日复习
+  function skipQuestion() {
+    if (!quiz || quiz.answered) return;
+    revealQuestion(true, false);
   }
 
   function nextQuestion() {
@@ -655,29 +873,31 @@
   function finishQuiz() {
     var total = quiz.questions.length;
     var ok = quiz.correct;
+    var skipped = quiz.skipped || 0;
+    var wrongOnly = quiz.wrong || 0;
     var rate = total ? Math.round(ok / total * 100) : 0;
     $("doneScore").textContent = rate + "%";
-    $("doneDetail").textContent = "本轮共 " + total + " 题：答对 " + ok + " 题，答错 " + (total - ok) + " 题";
+    $("doneDetail").textContent = "本轮共 " + total + " 题：答对 " + ok + " 题，答错 " + wrongOnly + " 题" +
+      (skipped ? "，跳过 " + skipped + " 题" : "") + "。错题与跳过题已进入错题集，可在「复习计划」里立刻重练。";
     var box = $("doneWrongList");
     clear(box);
-    var wrongCount = 0;
+    var missed = 0;
     quiz.results.forEach(function (res) {
       if (res.correct) return;
-      wrongCount++;
+      missed++;
       var q = QUESTION_MAP[res.id];
       if (!q) return;
       var item = el("div", "feedback-item");
-      item.appendChild(el("span", "fb-mark bad", "✗"));
+      item.appendChild(el("span", "fb-mark " + (res.skipped ? "skip" : "bad"), res.skipped ? "↷" : "✗"));
       var body = el("div", "");
       body.appendChild(el("div", "", (q.stem || "").slice(0, 70) + ((q.stem || "").length > 70 ? "…" : "")));
-      var ansLine = el("div", "", "正确答案：" + answerText(q));
-      ansLine.style.color = "var(--ok)";
-      ansLine.style.marginTop = "4px";
+      var ansLine = el("div", "fb-answer", (res.skipped ? "跳过 · " : "") + "正确答案：" + answerText(q));
       body.appendChild(ansLine);
       item.appendChild(body);
       box.appendChild(item);
     });
-    $("doneReviewWrong").style.display = wrongCount > 0 ? "block" : "none";
+    $("doneReviewWrong").style.display = missed > 0 ? "block" : "none";
+    $("doneReviewWrong").textContent = "重练本轮错题（" + missed + "）";
     showView("done");
     window.scrollTo(0, 0);
     refreshCounters();
@@ -701,9 +921,7 @@
       if (a.mastery !== b.mastery) return a.mastery - b.mastery;
       return b.total - a.total;
     });
-    if (!list.length) {
-      box.appendChild(el("div", "empty", "暂无知识点数据"));
-    }
+    if (!list.length) showEmpty(box, "inbox", "暂无知识点数据");
     list.forEach(function (m) {
       var lv = masteryLevel(m);
       var item = el("div", "mastery-item");
@@ -736,7 +954,6 @@
   }
 
   function updateMasteryPreview() {
-    // 当前页签若是掌握度/复习页则即时刷新
     var active = document.querySelector(".page.active");
     if (!active) return;
     if (active.id === "page-mastery") renderMastery();
@@ -751,7 +968,10 @@
     div.addEventListener("click", function () { startQuizQuestions([q]); });
     var due = el("div", "due-badge", "");
     var now = Date.now();
-    if (r.due <= now) {
+    if (r.correct === false) {
+      due.textContent = r.skipped ? "上次跳过" : "答错待重练";
+      due.className = "due-badge over";
+    } else if (r.due <= now) {
       var overdueDays = Math.floor((now - r.due) / DAY);
       due.textContent = overdueDays >= 1 ? "已逾期 " + overdueDays + " 天" : "今天到期";
       due.className = "due-badge over";
@@ -765,17 +985,38 @@
     return div;
   }
 
+  function renderReviewStages() {
+    var box = $("reviewStages");
+    if (!box) return;
+    clear(box);
+    var counts = [0, 0, 0, 0, 0, 0, 0];
+    ALL_QUESTIONS.forEach(function (q) {
+      var r = STATE.answers[q.id];
+      if (!r || !r.attempts) return;
+      var lv = r.level || 0;
+      if (lv < 0) lv = 0;
+      if (lv > INTERVALS.length) lv = INTERVALS.length;
+      counts[lv]++;
+    });
+    var labels = ["待巩固", "1天后", "2天后", "4天后", "7天后", "15天后", "30天后"];
+    for (var i = 0; i < labels.length; i++) {
+      var st = el("div", "stage" + (i === 0 && counts[i] > 0 ? " active" : ""));
+      st.appendChild(el("b", "", counts[i]));
+      st.appendChild(el("span", "", "L" + i + " · " + labels[i]));
+      box.appendChild(st);
+    }
+  }
+
   function renderReview() {
-    // 待复习（到期）
+    // 今日待复习（到期 + 答错 / 跳过）
     var due = dueQuestions();
     var box = $("reviewList");
     clear(box);
+    if ($("reviewHeroCount")) $("reviewHeroCount").textContent = String(due.length);
+    if ($("reviewTodayCount")) $("reviewTodayCount").textContent = due.length ? ("共 " + due.length + " 题 · 点击任意一题可单独练习") : "暂无待复习";
     if (!due.length) {
-      box.appendChild(el("div", "empty", "今天没有到期的复习题。答过的题会在间隔期满后出现在这里。"));
+      showEmpty(box, "inbox", "今天没有待复习的题目。答错或跳过的题会立刻出现在这里；答对的题按间隔到期后提醒你复习。", "去刷题", function () { switchTab("quiz"); });
     } else {
-      var tip = el("p", "", "今日待复习 " + due.length + " 题（点击任意一题可单独练习）");
-      tip.style.cssText = "font-size:.82em;color:var(--warn);margin-bottom:8px";
-      box.appendChild(tip);
       due.forEach(function (x) { box.appendChild(renderReviewList(null, x)); });
     }
 
@@ -783,13 +1024,13 @@
     var up = [];
     ALL_QUESTIONS.forEach(function (q) {
       var r = STATE.answers[q.id];
-      if (r && r.attempts > 0 && r.due > Date.now()) up.push({ q: q, r: r });
+      if (r && r.attempts > 0 && r.due > Date.now() && r.correct !== false) up.push({ q: q, r: r });
     });
     up.sort(function (a, b) { return a.r.due - b.r.due; });
     var ubox = $("upcomingList");
     clear(ubox);
     if (!up.length) {
-      ubox.appendChild(el("div", "empty", "暂无即将到期的复习题。"));
+      showEmpty(ubox, "calendar-days", "暂无即将到期的复习题。答对题目后，这里会按 1 → 2 → 4 → 7 → 15 → 30 天预告下一次复习。");
     } else {
       up.slice(0, 12).forEach(function (x) {
         var row = el("div", "review-item");
@@ -808,16 +1049,17 @@
       }
     }
 
-    // 错题本
+    // 错题集
     var wrong = wrongQuestions();
     var wbox = $("wrongList");
     clear(wbox);
+    if ($("wrongSummary")) $("wrongSummary").textContent = wrong.length ? ("共 " + wrong.length + " 题") : "";
     if (!wrong.length) {
-      wbox.appendChild(el("div", "empty", "暂无错题，继续保持～"));
+      showEmpty(wbox, "check-circle", "错题集是空的，继续保持～答错或跳过的题会自动收入这里。");
     } else {
       var wb = el("div", "review-btns");
-      var wbtn = el("button", "submit-btn", "重练全部错题（" + wrong.length + "）");
-      wbtn.style.cssText = "width:auto;flex:1;margin-top:0";
+      var wbtn = el("button", "btn primary", "重练全部错题（" + wrong.length + "）");
+      wbtn.type = "button";
       wbtn.addEventListener("click", startWrongQuiz);
       wb.appendChild(wbtn);
       wbox.appendChild(wb);
@@ -826,7 +1068,7 @@
         div.style.cursor = "pointer";
         div.addEventListener("click", function () { startQuizQuestions([x.q]); });
         div.appendChild(el("span", "topic-tag", TOPIC_NAMES[x.q.topic] || x.q.topic));
-        div.appendChild(el("span", "due", "累计答对 " + x.r.right + " / 答错 " + x.r.wrong));
+        div.appendChild(el("span", "due", "累计答对 " + x.r.right + " / 答错 " + x.r.wrong + (x.r.skipped ? " · 上次跳过" : "")));
         div.appendChild(el("div", "stem-preview", (x.q.stem || "").slice(0, 80) + ((x.q.stem || "").length > 80 ? "…" : "")));
         wbox.appendChild(div);
       });
@@ -838,7 +1080,7 @@
     var weak = $("weakList");
     clear(weak);
     if (!wl.length) {
-      weak.appendChild(el("div", "empty", "暂无数据，先去练几道题。"));
+      showEmpty(weak, "flame", "暂无数据，先去练几道题。");
     } else {
       wl.slice(0, 5).forEach(function (m) {
         var lv = masteryLevel(m);
@@ -861,6 +1103,7 @@
         weak.appendChild(item);
       });
     }
+    renderReviewStages();
     refreshCounters();
   }
 
@@ -870,7 +1113,9 @@
     clear(box);
     OUTLINE.forEach(function (sec) {
       var wrap = el("div", "outline-section");
-      var h = el("h4", "", sec.title + "  ·  " + sec.weight);
+      var h = el("h4", "");
+      h.appendChild(el("span", "", sec.title));
+      h.appendChild(el("span", "weight-pill", sec.weight));
       wrap.appendChild(h);
       var ul = el("ul", "");
       sec.items.forEach(function (it) {
@@ -893,6 +1138,295 @@
       a.href = s.url; a.target = "_blank"; a.rel = "noopener";
       sbox.appendChild(a);
     });
+  }
+
+  // ================= 解析修改建议：缓存区与审核后台 =================
+  function nextSuggestionId() {
+    return "sg-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  }
+
+  function updateSuggestButtonOnly() {
+    // 兼容无 quiz 时的占位
+  }
+
+  function openSuggestForm() {
+    if (!quiz) return;
+    var q = quiz.questions[quiz.i];
+    var form = $("qSuggestForm");
+    form.classList.add("show");
+    form.style.display = "block";
+    var pend = pendingFor(q.id);
+    var text = $("qSuggestText");
+    var reason = $("qSuggestReason");
+    if (pend) {
+      text.value = pend.newExplain || "";
+      reason.value = pend.reason || "";
+    } else if (!text.value) {
+      text.value = currentExplain(q) || "";
+    }
+    $("qSuggestMsg").textContent = pend ? "你已提交过修改建议，可在此修改后重新提交到审核缓存区。" : "";
+    $("qSuggestMsg").className = "suggest-msg";
+    setTimeout(function () { try { text.focus(); } catch (e) {} }, 30);
+  }
+
+  function closeSuggestForm() {
+    if (!quiz) return;
+    var form = $("qSuggestForm");
+    form.classList.remove("show");
+    form.style.display = "none";
+    if ($("qSuggestMsg")) { $("qSuggestMsg").textContent = ""; $("qSuggestMsg").className = "suggest-msg"; }
+  }
+
+  function submitSuggestion() {
+    if (!quiz) return;
+    var q = quiz.questions[quiz.i];
+    var text = String($("qSuggestText").value || "").trim();
+    var reason = String($("qSuggestReason").value || "").trim();
+    var msg = $("qSuggestMsg");
+    if (text.length < 4) {
+      msg.textContent = "请填写至少 4 个字的修改建议。";
+      msg.className = "suggest-msg err";
+      return;
+    }
+    var cur = currentExplain(q).trim();
+    if (text === cur) {
+      msg.textContent = "建议内容与当前解析相同，无需提交。";
+      msg.className = "suggest-msg err";
+      return;
+    }
+    var now = Date.now();
+    var pend = pendingFor(q.id);
+    if (pend) {
+      pend.newExplain = text;
+      pend.reason = reason;
+      pend.updatedAt = now;
+      pend.stem = q.stem || pend.stem || "";
+      pend.topic = q.topic;
+      pend.type = q.type;
+      pend.source = q.source || "";
+    } else {
+      REVIEW_CACHE.push({
+        id: nextSuggestionId(),
+        qid: q.id,
+        stem: q.stem || "",
+        topic: q.topic,
+        type: q.type,
+        source: q.source || "",
+        oldExplain: cur || "（暂无解析）",
+        newExplain: text,
+        reason: reason,
+        createdAt: now,
+        updatedAt: 0,
+        status: "pending",
+        reviewNote: "",
+        reviewedAt: 0
+      });
+    }
+    saveReviewCache();
+    refreshAdminBadge();
+    resetSuggestForm(q);
+    var state = $("qSuggestState");
+    state.textContent = "已提交，等待审核";
+    state.classList.add("show");
+    state.style.display = "inline-flex";
+    if ($("qSuggestBtnText")) $("qSuggestBtnText").textContent = "修改我的建议";
+    showToast("已提交到审核缓存区，等待后台审核", "ok");
+  }
+
+  function refreshAdminBadge() {
+    var n = 0;
+    REVIEW_CACHE.forEach(function (s) { if (s.status === "pending") n++; });
+    var badge = $("adminBadge");
+    if (badge) {
+      badge.textContent = String(n);
+      badge.style.display = n > 0 ? "inline-flex" : "none";
+    }
+    var pc = $("adminPendingCount");
+    if (pc) pc.textContent = String(n);
+  }
+
+  function renderAdmin() {
+    var counts = { pending: 0, approved: 0, rejected: 0, all: REVIEW_CACHE.length };
+    REVIEW_CACHE.forEach(function (s) { if (counts[s.status] !== undefined) counts[s.status]++; });
+    refreshAdminBadge();
+
+    var stats = $("adminStats");
+    if (stats) {
+      clear(stats);
+      var defs = [["待审核", counts.pending, "pending"], ["已通过", counts.approved, "approved"], ["已驳回", counts.rejected, "rejected"], ["缓存总数", counts.all, ""]];
+      defs.forEach(function (d) {
+        var box = el("div", "stat-box " + d[2]);
+        box.appendChild(el("div", "num", String(d[1])));
+        box.appendChild(el("div", "label", d[0]));
+        stats.appendChild(box);
+      });
+    }
+
+    var filters = $("adminFilters");
+    if (filters) {
+      var chips = filters.querySelectorAll(".chip");
+      for (var ci = 0; ci < chips.length; ci++) {
+        chips[ci].classList.toggle("active", chips[ci].dataset.status === adminFilter);
+      }
+    }
+
+    var list = $("adminList");
+    if (!list) return;
+    clear(list);
+    var items = REVIEW_CACHE.filter(function (s) { return adminFilter === "all" || s.status === adminFilter; });
+    items = items.slice().sort(function (a, b) {
+      return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+    });
+    if (!items.length) {
+      var msgMap = {
+        pending: "审核缓存区里暂时没有待审核的修改建议。做题时点击解析下方的「申请修改解析」即可提交。",
+        approved: "还没有已通过的修改建议。",
+        rejected: "还没有被驳回的修改建议。",
+        all: "缓存区还是空的。做题时点击解析下方的「申请修改解析」即可提交。"
+      };
+      showEmpty(list, "shield-check", msgMap[adminFilter] || msgMap.all);
+      return;
+    }
+
+    items.forEach(function (s) {
+      var q = QUESTION_MAP[s.qid];
+      var stem = (q && q.stem) || s.stem || "（题目已不在当前题库）";
+      var status = s.status || "pending";
+      var statusText = status === "approved" ? "已通过" : (status === "rejected" ? "已驳回" : "待审核");
+      var card = el("div", "admin-card status-" + status);
+
+      var top = el("div", "admin-top");
+      top.appendChild(el("span", "status-pill " + status, statusText));
+      top.appendChild(el("span", "admin-id", "#" + s.id));
+      card.appendChild(top);
+
+      card.appendChild(el("div", "admin-stem", stem));
+
+      var meta = el("div", "admin-meta");
+      meta.appendChild(el("span", "", "题型：" + (TYPE_NAMES[s.type] || s.type || "-")));
+      meta.appendChild(el("span", "", "知识点：" + (TOPIC_NAMES[s.topic] || s.topic || "-")));
+      meta.appendChild(el("span", "", "来源：" + (s.source || "-")));
+      meta.appendChild(el("span", "", "提交于 " + fmtTime(s.createdAt)));
+      if (s.updatedAt) meta.appendChild(el("span", "", "更新于 " + fmtTime(s.updatedAt)));
+      card.appendChild(meta);
+
+      var cmp = el("div", "admin-compare");
+      var curBox = el("div", "compare-box");
+      curBox.appendChild(el("div", "cb-label", "当前解析"));
+      curBox.appendChild(el("div", "", s.oldExplain || "（暂无解析）"));
+      cmp.appendChild(curBox);
+      var newBox = el("div", "compare-box new");
+      newBox.appendChild(el("div", "cb-label", "建议解析"));
+      newBox.appendChild(el("div", "", s.newExplain || ""));
+      cmp.appendChild(newBox);
+      card.appendChild(cmp);
+
+      if (s.reason) {
+        var rs = el("div", "admin-reason");
+        rs.appendChild(el("b", "", "修改理由："));
+        rs.appendChild(document.createTextNode(" " + s.reason));
+        card.appendChild(rs);
+      }
+
+      if (status === "pending") {
+        var acts = el("div", "admin-actions");
+        var okBtn = el("button", "btn approve sm", "");
+        okBtn.type = "button";
+        okBtn.appendChild(iconEl("check"));
+        okBtn.appendChild(el("span", "", "通过并应用解析"));
+        (function (id) { okBtn.addEventListener("click", function () { decideSuggestion(id, true); }); })(s.id);
+        var noBtn = el("button", "btn reject sm", "");
+        noBtn.type = "button";
+        noBtn.appendChild(iconEl("x"));
+        noBtn.appendChild(el("span", "", "驳回"));
+        (function (id) { noBtn.addEventListener("click", function () { decideSuggestion(id, false); }); })(s.id);
+        acts.appendChild(okBtn);
+        acts.appendChild(noBtn);
+        card.appendChild(acts);
+      } else if (s.reviewNote) {
+        card.appendChild(el("div", "admin-note", "审核记录：" + s.reviewNote + (s.reviewedAt ? "（" + fmtTime(s.reviewedAt) + "）" : "")));
+      }
+      list.appendChild(card);
+    });
+  }
+
+  function decideSuggestion(id, approve) {
+    var target = null;
+    REVIEW_CACHE.forEach(function (s) { if (s.id === id) target = s; });
+    if (!target || target.status !== "pending") return;
+    var now = Date.now();
+    if (approve) {
+      OVERRIDES[target.qid] = {
+        explain: target.newExplain,
+        suggestionId: target.id,
+        appliedAt: now,
+        oldExplain: target.oldExplain || ""
+      };
+      saveOverrides();
+      target.status = "approved";
+      target.reviewedAt = now;
+      target.reviewNote = "审核通过，新解析已应用到做题页";
+      // 同一题其他待审核建议自动关闭，避免旧建议覆盖新解析
+      REVIEW_CACHE.forEach(function (s) {
+        if (s.id !== target.id && s.qid === target.qid && s.status === "pending") {
+          s.status = "rejected";
+          s.reviewedAt = now;
+          s.reviewNote = "同一题目已有更新的解析通过审核";
+        }
+      });
+      if (quiz) {
+        var cq = quiz.questions[quiz.i];
+        if (cq && cq.id === target.qid && quiz.answered) {
+          $("qExplainText").textContent = currentExplain(cq) || "暂无解析。";
+          updateExplainTag(cq);
+        }
+      }
+      showToast("已通过审核，解析已更新", "ok");
+    } else {
+      target.status = "rejected";
+      target.reviewedAt = now;
+      target.reviewNote = "审核未通过，保留原解析";
+      showToast("已驳回该修改建议", "warn");
+    }
+    saveReviewCache();
+    refreshAdminBadge();
+    renderAdmin();
+  }
+
+  function showAdmin() {
+    var active = document.querySelector(".page.active");
+    if (active && active.id !== "page-admin") adminLastPage = active.id;
+    var pages = document.querySelectorAll(".page");
+    for (var i = 0; i < pages.length; i++) {
+      pages[i].classList.toggle("active", pages[i].id === "page-admin");
+    }
+    var tabs = document.querySelectorAll(".tab-btn");
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove("active");
+    renderAdmin();
+    window.scrollTo(0, 0);
+  }
+
+  function closeAdmin() {
+    var page = (adminLastPage && adminLastPage.indexOf("page-") === 0) ? adminLastPage.slice(5) : "quiz";
+    switchTab(page);
+  }
+
+  function exportReviewCache() {
+    try {
+      var payload = { exportedAt: new Date().toISOString(), suggestions: REVIEW_CACHE, overrides: OVERRIDES };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "zzb-review-cache-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1200);
+      showToast("已导出审核缓存 JSON", "ok");
+    } catch (e) {
+      showToast("当前环境不支持导出，请检查浏览器权限", "bad");
+    }
   }
 
   // ================= 页签切换 =================
@@ -921,9 +1455,6 @@
     $("topicAll").addEventListener("click", function () { setTopic("all"); });
     ["fltType", "fltDiff", "fltSource", "fltCount"].forEach(function (id) {
       $(id).addEventListener("change", function () {
-        if (id === "fltCount") {
-          // 题量只影响本轮抽取数量，不需要重建题池
-        }
         renderTopicList();
         updatePoolInfo();
       });
@@ -932,8 +1463,12 @@
     $("quickReview").addEventListener("click", startDueQuiz);
     $("quickWrong").addEventListener("click", startWrongQuiz);
     $("qSubmit").addEventListener("click", submitAnswer);
+    $("qSkip").addEventListener("click", skipQuestion);
     $("qNext").addEventListener("click", nextQuestion);
     $("qQuit").addEventListener("click", exitQuiz);
+    $("qSuggestBtn").addEventListener("click", openSuggestForm);
+    $("qSuggestCancel").addEventListener("click", closeSuggestForm);
+    $("qSuggestSubmit").addEventListener("click", submitSuggestion);
     $("doneAgain").addEventListener("click", exitQuiz);
     $("doneReviewWrong").addEventListener("click", function () {
       if (!quiz) { exitQuiz(); return; }
@@ -947,7 +1482,20 @@
       renderReview();
       renderTopicList();
       updatePoolInfo();
+      showToast("复习计划已刷新", "ok");
     });
+    $("adminOpen").addEventListener("click", showAdmin);
+    $("adminBack").addEventListener("click", closeAdmin);
+    $("adminExport").addEventListener("click", exportReviewCache);
+    var chips = $("adminFilters").querySelectorAll(".chip");
+    for (var c = 0; c < chips.length; c++) {
+      (function (chip) {
+        chip.addEventListener("click", function () {
+          adminFilter = chip.dataset.status || "pending";
+          renderAdmin();
+        });
+      })(chips[c]);
+    }
     $("resetProgress").addEventListener("click", function () {
       if (!window.confirm("确定清空全部答题记录、掌握度与复习计划吗？此操作不可撤销。")) return;
       STATE = { answers: {} };
@@ -958,6 +1506,7 @@
       updatePoolInfo();
       renderMastery();
       renderReview();
+      showToast("学习记录已清空", "ok");
     });
     if ($("dashReview")) $("dashReview").addEventListener("click", startDueQuiz);
     if ($("dashWrongBtn")) $("dashWrongBtn").addEventListener("click", startWrongQuiz);
@@ -966,22 +1515,31 @@
         ev.preventDefault();
         submitAnswer();
       }
+      if (ev.key === "Escape" && quiz) {
+        var form = $("qSuggestForm");
+        if (form && form.classList.contains("show")) closeSuggestForm();
+      }
     });
   }
 
   function init() {
     loadState();
+    loadReviewData();
+    hydrateIcons();
     renderDashboard();
     startDashTimer();
     loadBanks(function () {
       initFilters();
       bindEvents();
+      hydrateIcons();
       renderTopicList();
       updatePoolInfo();
       renderOutline();
+      refreshAdminBadge();
       var active = document.querySelector(".page.active");
       if (active && active.id === "page-mastery") renderMastery();
       if (active && active.id === "page-review") renderReview();
+      if (typeof location !== "undefined" && /(^|#)admin$/.test(location.hash || "")) showAdmin();
       renderDashboard();
     });
   }
@@ -1008,7 +1566,10 @@
       getQuestions: function () { return ALL_QUESTIONS; },
       getState: function () { return STATE; },
       getExamInfo: function (now) { return getExamInfo(now); },
-      overallProgress: function () { return overallProgress(); }
+      overallProgress: function () { return overallProgress(); },
+      getReviewCache: function () { return REVIEW_CACHE; },
+      getOverrides: function () { return OVERRIDES; },
+      currentExplain: currentExplain
     };
   }
 })();
